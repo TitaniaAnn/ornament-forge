@@ -61,7 +61,7 @@ The 3D viewer loads three.js from cdn.jsdelivr.net when you open it. Everything 
 
 ## deploy
 
-**Cloudflare Containers** (Workers Paid plan): `cd cloudflare && npm i && npx wrangler deploy`. This is the setup the app is tuned for:
+**Cloudflare Containers** (Workers Paid plan): from the repo root, `npm i `cd cloudflare && npm i && npx wrangler deploy``cd cloudflare && npm i && npx wrangler deploy` npx wrangler deploy`. This is the setup the app is tuned for:
 
 - The page itself (`static/`) is served from Cloudflare's edge as Worker static assets, so it opens instantly even when the container is asleep. Only `/api/*` reaches the container.
 - The page pings `/api/health` as it loads, which starts the container while you're still picking a file. The server answers as soon as it's listening and imports the geometry libraries in the background.

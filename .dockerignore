@@ -3,3 +3,10 @@ __pycache__/
 cloudflare/
 examples/
 .git/
+node_modules/
+.wrangler/
+package.json
+package-lock.json
+wrangler.jsonc
+README.md
+fly.toml
