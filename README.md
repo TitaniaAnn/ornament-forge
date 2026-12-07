@@ -46,17 +46,31 @@ The CLI still works on its own: `python3 ornament_forge.py drawing.png --shrink 
 |---|---|---|
 | `FORGE_DATA` | `./jobs` | where job folders go |
 | `FORGE_TTL_HOURS` | `24` | job folders older than this get deleted on the next upload |
-| `FORGE_WORKERS` | `2` | drawings processed in parallel jobs |
+| `FORGE_WORKERS` | `2` | uploads processed at the same time |
 
-A 12-drawing sheet takes about 2 minutes on one worker. Jobs live in memory, so restarting the server forgets running jobs (finished files stay on disk until the TTL).
+A 12-drawing sheet takes about 5 seconds on one core and peaks around 150 MB. Running jobs live in memory, so restarting the server forgets them; finished jobs are read back from disk until the TTL.
+
+## how it stays fast
+
+- Cutter and plunger are stacks of flat layers, so the mesh is built straight from the 2D outlines: one wall per outline, one triangulated ledge wherever the outline changes. No 3D booleans. Every mesh is checked to be a closed solid of the expected volume, and anything that fails (say, a `--hole-at` that hangs over the edge) falls back to a boolean union.
+- The STL writer and the preview are plain numpy/OpenCV/Pillow. No trimesh, scipy or matplotlib in the image.
+- The fired-piece render is computed once and reused for bisque, wash and the contact sheet.
+- The zip is built the first time someone downloads it. STLs go to the 3D viewer gzipped, about a third of the size.
 
 The 3D viewer loads three.js from cdn.jsdelivr.net when you open it. Everything else works offline.
 
 ## deploy
 
-**Fly.io**: `fly launch --no-deploy`, `fly volumes create forge_data --size 1 --region ord`, `fly deploy`, `fly scale count 1`. Config is in `fly.toml` (2 GB: a 12-drawing sheet peaks around 930 MB per job).
+**Cloudflare Containers** (Workers Paid plan): `cd cloudflare && npm i && npx wrangler deploy`. This is the setup the app is tuned for:
 
-**Cloudflare Containers** (Workers Paid plan): `cd cloudflare && npm i && npx wrangler deploy`. Runs on `standard-1` (4 GiB, 1/2 vCPU) with one worker. Container disk resets when it sleeps (30 min idle), so finished files don't persist past that. Check `wrangler.jsonc` against Cloudflare's Containers docs before the first deploy; it hasn't been deployed yet.
+- The page itself (`static/`) is served from Cloudflare's edge as Worker static assets, so it opens instantly even when the container is asleep. Only `/api/*` reaches the container.
+- The page pings `/api/health` as it loads, which starts the container while you're still picking a file. The server answers as soon as it's listening and imports the geometry libraries in the background.
+- Runs on `standard-1` (1/2 vCPU, 4 GiB) with one worker. Expect roughly 10 seconds for a 12-drawing sheet. Memory is no longer the constraint, so a smaller instance type works if you'd trade speed for cost.
+- Container disk resets when it sleeps (30 min idle), so finished files don't persist past that.
+
+Check `wrangler.jsonc` against Cloudflare's Containers and static-assets docs before the first deploy; it hasn't been deployed yet.
+
+**Fly.io**: `fly launch --no-deploy`, `fly volumes create forge_data --size 1 --region ord`, `fly deploy`, `fly scale count 1`. Config is in `fly.toml`.
 
 **Cloudflare Tunnel** (free, runs on your own machine): `uvicorn app:app` then `cloudflared tunnel --url http://localhost:8000`.
 
