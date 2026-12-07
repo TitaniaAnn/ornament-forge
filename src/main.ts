@@ -5,7 +5,7 @@ import "./style.css";
 import { DEFAULTS, type Options } from "./engine/forge";
 import { contactSheet, preview, toCanvas } from "./preview";
 import type { Job, Reply, Result } from "./protocol";
-import { type Viewer, view } from "./viewer";
+import { type Viewer, snapshot, view } from "./viewer";
 import { type Entry, zip } from "./zip";
 
 type Done = Extract<Result, { ok: true }>;
@@ -166,7 +166,11 @@ function reset(): void {
 
 async function finish(r: Done, a: Options): Promise<void> {
   const renders = r.renders.map(toCanvas);
-  const pv = await preview(r, renders, a);
+  const shot = await snapshot([
+    { stl: r.cutterStl, colour: 0x8fa9bf },
+    { stl: r.plungerStl, colour: 0xe0b48a, shift: r.cutterMm[0] + 12 },
+  ], 1200, 900);
+  const pv = await preview(r, renders, a, shot);
   const stl = (b: ArrayBuffer): Blob => new Blob([b], { type: "model/stl" });
   const svg = (s: string): Blob => new Blob([s], { type: "image/svg+xml" });
   const m: Made = {

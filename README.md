@@ -7,7 +7,7 @@ Drop in a drawing (or a sheet of drawings with "split" on), set your clay's shri
 - `cutter.stl`: tapered cutting wall with a press flange. Print flange-down.
 - `plunger.stl`: embosses the lines and punches the hanging hole in one press. The cap rests on the cutter flange, so every press hits the same depth. Print cap-down.
 - `outline.svg` / `relief.svg` in fired mm
-- a preview of the fired piece (bisque and underglaze-wash) plus the parts as seen in use
+- a preview of the fired piece (bisque and underglaze-wash), the parts as seen in use, and a 3D picture of the printed cutter and plunger
 - a 3D viewer, and a zip of everything with a report per drawing
 
 Both STLs are mirrored so the ornament comes out right after you flip them over to use.
