@@ -1,6 +1,6 @@
 # ornament forge
 
-Line-art PNG or JPEG in, clay ornament cutter + embossing plunger STLs out.
+Line-art PNG or JPEG in, clay ornament cutter + embossing plunger STLs out. It runs entirely in the browser: the drawing is never uploaded, and there's no server to keep alive.
 
 Drop in a drawing (or a sheet of drawings with "split" on), set your clay's shrinkage and the finished size, and get per drawing:
 
@@ -8,28 +8,20 @@ Drop in a drawing (or a sheet of drawings with "split" on), set your clay's shri
 - `plunger.stl`: embosses the lines and punches the hanging hole in one press. The cap rests on the cutter flange, so every press hits the same depth. Print cap-down.
 - `outline.svg` / `relief.svg` in fired mm
 - a preview of the fired piece (bisque and underglaze-wash) plus the parts as seen in use
-- a 3D viewer in the browser, and a zip of everything
+- a 3D viewer, and a zip of everything with a report per drawing
 
 Both STLs are mirrored so the ornament comes out right after you flip them over to use.
 
 ## run it
 
 ```
-pip install -r requirements.txt
-uvicorn app:app --reload
-# http://localhost:8000
+npm install
+npm run dev      # http://localhost:5173
+npm test
+npm run build    # static site in dist/
 ```
 
-or
-
-```
-docker build -t ornament-forge .
-docker run -p 8000:8000 -v forge-data:/data ornament-forge
-```
-
-Try it with `examples/sample_sheet.png` (12 drawings, split on).
-
-The CLI still works on its own: `python3 ornament_forge.py drawing.png --shrink 0.12 --size 70 [--split]`.
+Try it with `examples/sample_sheet.png` (12 drawings, split on). That sheet takes about 8 seconds in Chrome on a laptop.
 
 ## clay rules it enforces (fired sizes, all adjustable)
 
@@ -40,41 +32,27 @@ The CLI still works on its own: `python3 ornament_forge.py drawing.png --shrink 
 
 "warn only" turns all of that off and reports problems instead.
 
-## config
+## how it's put together
 
-| env | default | |
-|---|---|---|
-| `FORGE_DATA` | `./jobs` | where job folders go |
-| `FORGE_TTL_HOURS` | `24` | job folders older than this get deleted on the next upload |
-| `FORGE_WORKERS` | `2` | uploads processed at the same time |
-
-A 12-drawing sheet takes about 5 seconds on one core and peaks around 150 MB. Running jobs live in memory, so restarting the server forgets them; finished jobs are read back from disk until the TTL.
-
-## how it stays fast
-
-- Cutter and plunger are stacks of flat layers, so the mesh is built straight from the 2D outlines: one wall per outline, one triangulated ledge wherever the outline changes. No 3D booleans. Every mesh is checked to be a closed solid of the expected volume, and anything that fails (say, a `--hole-at` that hangs over the edge) falls back to a boolean union.
-- The STL writer and the preview are plain numpy/OpenCV/Pillow. No trimesh, scipy or matplotlib in the image.
-- The fired-piece render is computed once and reused for bisque, wash and the contact sheet.
-- The zip is built the first time someone downloads it. STLs go to the 3D viewer gzipped, about a third of the size.
-
-The 3D viewer loads three.js from cdn.jsdelivr.net when you open it. Everything else works offline.
+- `src/engine/` is the forge, with no DOM in it, so it runs the same in a Web Worker and in the tests.
+  - `raster.ts`: ink mask from pixels, exact distance transform for round-brush grow/shrink, flood fill, blobs, pen width, blur.
+  - `trace.ts`: mask to outlines, simplified.
+  - `geom.ts`: 2D offsets and booleans (Clipper2, through the `manifold-3d` WASM build).
+  - `mesh.ts`: cutter and plunger are stacks of flat layers, so the mesh is built straight from the 2D outlines: one wall per outline, one triangulated ledge wherever the outline changes. Every mesh is checked to be a closed solid of the expected volume; anything that fails falls back to a boolean union.
+  - `shade.ts`: the fired-piece pictures.
+  - `forge.ts`: the clay rules, the part design, sheet splitting, the report.
+- `src/worker.ts` runs a job off the main thread and posts each ornament back as it finishes.
+- `src/main.ts`, `preview.ts`, `viewer.ts`, `zip.ts`: the page, the preview PNG and contact sheet (canvas), the 3D viewer (three.js, loaded when first opened), and the zip (built when you click).
 
 ## deploy
 
-**Cloudflare Containers** (Workers Paid plan): from the repo root, `npm i `cd cloudflare && npm i && npx wrangler deploy``cd cloudflare && npm i && npx wrangler deploy` npx wrangler deploy`. This is the setup the app is tuned for:
+The build is a static folder (`dist/`), deployed as a Cloudflare Worker with static assets only, which the free plan covers. `wrangler.jsonc` points the Worker at `dist/` and runs `npm run build` itself, so the Cloudflare Git build only needs the deploy command `npx wrangler deploy`.
 
-- The page itself (`static/`) is served from Cloudflare's edge as Worker static assets, so it opens instantly even when the container is asleep. Only `/api/*` reaches the container.
-- The page pings `/api/health` as it loads, which starts the container while you're still picking a file. The server answers as soon as it's listening and imports the geometry libraries in the background.
-- Runs on `standard-1` (1/2 vCPU, 4 GiB) with one worker. Expect roughly 10 seconds for a 12-drawing sheet. Memory is no longer the constraint, so a smaller instance type works if you'd trade speed for cost.
-- Container disk resets when it sleeps (30 min idle), so finished files don't persist past that.
-- Uses the `durable_object` scheduling policy (public beta; the old default policy is deprecated). The image is named in `wrangler.jsonc`, and the Durable Object in `cloudflare/src/index.ts` picks the instance size, starts the container, waits for `/api/health` and sets the sleep timeout itself. There is no `@cloudflare/containers` dependency; that package is deprecated and doesn't support this policy.
+## the Python CLI
 
-The config follows Cloudflare's Containers docs and passes `wrangler deploy --dry-run`, but it hasn't been deployed yet. A scheduling policy can't be changed after the first deploy, so this is the time to pick it.
+The original command-line version is in `tools/`. It makes the same parts:
 
-**Fly.io**: `fly launch --no-deploy`, `fly volumes create forge_data --size 1 --region ord`, `fly deploy`, `fly scale count 1`. Config is in `fly.toml`.
-
-**Cloudflare Tunnel** (free, runs on your own machine): `uvicorn app:app` then `cloudflared tunnel --url http://localhost:8000`.
-
-Keep it at one instance on every host: job status lives in memory.
-
-Before sharing the URL publicly, add auth. Anyone with the link can currently upload and use your CPU.
+```
+pip install -r tools/requirements.txt
+python3 tools/ornament_forge.py drawing.png --shrink 0.12 --size 70 [--split]
+```

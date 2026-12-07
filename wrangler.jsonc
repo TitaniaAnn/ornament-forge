@@ -1,19 +1,8 @@
+// Cloudflare Workers static-assets deploy. Everything runs in the visitor's browser, so there
+// is no Worker script and no server: `wrangler deploy` runs the build, then uploads dist/.
 {
   "name": "ornament-forge",
-  "main": "cloudflare/src/index.ts",
   "compatibility_date": "2026-12-01",
-  // keeps Worker logs in the dashboard, so a failed request can be looked up afterwards
-  "observability": { "enabled": true },
-  // the page is served from the edge, so opening it doesn't wait on (or wake) the container
-  "assets": { "directory": "./static" },
-  "containers": [
-    {
-      "class_name": "Forge",
-      // the Durable Object picks the image and instance size when it starts the container (src/index.ts)
-      "scheduling_policy": "durable_object",
-      "images": { "forge": { "dockerfile": "./Dockerfile" } }
-    }
-  ],
-  "durable_objects": { "bindings": [{ "class_name": "Forge", "name": "FORGE" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Forge"] }]
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist" }
 }
