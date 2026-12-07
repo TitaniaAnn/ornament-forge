@@ -86,9 +86,18 @@ export default {
   // static/ is served by the assets binding before this runs, so only /api/* gets here.
   // Every request goes to one named Durable Object, so there is exactly one container:
   // job status lives in that process's memory.
-  fetch(request: Request, env: Env): Response | Promise<Response> {
-    return new URL(request.url).pathname.startsWith("/api/")
-      ? env.FORGE.getByName("main").fetch(request)
-      : Response.json({ detail: "not found" }, { status: 404 });
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (!new URL(request.url).pathname.startsWith("/api/")) {
+      return Response.json({ detail: "not found" }, { status: 404 });
+    }
+    try {
+      return await env.FORGE.getByName("main").fetch(request);
+    } catch (error) {
+      // Anything the Durable Object throws (a reset during a deploy, an overload, a bug) would
+      // otherwise reach the page as a bare error with nothing to read.
+      console.error("request failed:", error);
+      const why = error instanceof Error ? error.message : String(error);
+      return Response.json({ detail: `the server hit an error: ${why}` }, { status: 500 });
+    }
   },
 } satisfies ExportedHandler<Env>;
