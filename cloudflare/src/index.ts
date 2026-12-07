@@ -28,7 +28,14 @@ export class Forge extends DurableObject<Env> {
       this.starting ??= this.startAndWaitForPort().finally(() => {
         this.starting = undefined;
       });
-      await this.starting;
+      try {
+        await this.starting;
+      } catch (error) {
+        // Without this the page gets a bare 500 and can't say what happened.
+        console.error("container did not start:", error);
+        const why = error instanceof Error ? error.message : String(error);
+        return Response.json({ detail: `the forge didn't start: ${why}. try again in a minute.` }, { status: 503 });
+      }
     }
     const url = new URL(request.url);
     url.protocol = "http:";
@@ -82,6 +89,6 @@ export default {
   fetch(request: Request, env: Env): Response | Promise<Response> {
     return new URL(request.url).pathname.startsWith("/api/")
       ? env.FORGE.getByName("main").fetch(request)
-      : new Response("not found", { status: 404 });
+      : Response.json({ detail: "not found" }, { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

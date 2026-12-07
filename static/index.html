@@ -197,18 +197,41 @@ form.onsubmit = async (ev) => {
   go.disabled = true; bar(0); $("#bar").hidden = false;
   status("uploading…");
   try {
-    const r = await fetch("/api/process", { method: "POST", body: fd });
-    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
-    const { id } = await r.json();
+    const { id } = await api("/api/process", { method: "POST", body: fd });
     poll(id);
   } catch (e) { fail(e.message); }
 };
 
-async function poll(id) {
+// Every /api answer should be JSON. When something in front of the server answers instead (a proxy,
+// a host that only serves the page, a container still booting) say what came back, not "bad JSON".
+async function api(url, opts) {
+  let r;
+  try { r = await fetch(url, opts); }
+  catch { throw Object.assign(new Error("couldn't reach the server. is it running?"), { retry: true }); }
+  const text = await r.text();
+  let j;
+  try { j = JSON.parse(text); }
+  catch {
+    const got = text.trim() ? `"${text.trim().replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 140)}"` : "an empty reply";
+    throw Object.assign(new Error(`the server answered ${r.status} ${r.statusText} with ${got} instead of a result.`),
+                        { retry: r.status >= 500 });
+  }
+  if (!r.ok) {
+    const d = j.detail;
+    const msg = Array.isArray(d) ? d.map(x => `${(x.loc || []).slice(-1)[0] || "input"}: ${x.msg}`).join("; ") : d;
+    throw Object.assign(new Error(msg || r.statusText || `error ${r.status}`), { retry: r.status >= 502 });
+  }
+  return j;
+}
+
+async function poll(id, misses = 0) {
   try {
-    const r = await fetch(`/api/jobs/${id}`);
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.detail);
+    let j;
+    try { j = await api(`/api/jobs/${id}`); }
+    catch (e) {                                                  // one dropped poll shouldn't lose a running job
+      if (!e.retry || misses >= 8) throw e;
+      return setTimeout(() => poll(id, misses + 1), 1500);
+    }
     if (j.status === "running") {
       if (j.total) {
         bar(j.done / j.total);
