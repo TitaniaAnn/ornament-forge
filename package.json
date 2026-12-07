@@ -1,6 +1,25 @@
 {
   "name": "ornament-forge",
   "private": true,
-  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
-  "devDependencies": { "wrangler": "^4" }
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Line art in, clay ornament cutter and embossing plunger STLs out. Runs entirely in the browser.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "manifold-3d": "3.5.5",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/three": "0.187.0",
+    "typescript": "5.6.3",
+    "vite": "6.4.5",
+    "vitest": "3.2.7"
+  }
 }

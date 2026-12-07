@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ornament forge</title>
+<meta name="description" content="Turn line art into a clay ornament cutter and embossing plunger, sized for your clay's shrinkage. Runs in your browser; the drawing never leaves your computer.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<header>
+  <h1>ornament forge</h1>
+  <p>line art in, clay cutter + embossing plunger out. runs in your browser; the drawing never leaves your computer.</p>
+</header>
+
+<main>
+  <form class="panel" id="form">
+    <div id="drop">
+      <div id="dropMsg"><b>drop a drawing here</b><br><small>or click to choose. PNG or JPEG, black lines on white, ~1000 px across.</small></div>
+      <input type="file" id="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+    </div>
+
+    <label class="check"><input type="checkbox" name="split" id="split"> sheet of several drawings (split them up)</label>
+
+    <fieldset>
+      <legend>clay</legend>
+      <div class="row"><label>shrinkage %<span>wet to final fire</span></label><input type="number" name="shrink_pct" value="12" step="0.1" min="0" max="30" required></div>
+      <div class="row"><label>finished size, mm<span>on the axis below</span></label><input type="number" name="size" value="70" step="1" min="20" max="200"></div>
+      <div class="row"><label>size applies to</label>
+        <select name="fit"><option value="max">longest side</option><option value="width">width</option><option value="height">height</option></select></div>
+      <div class="row"><label>slab thickness, mm<span>wet; 1/4" = 6.35</span></label><input type="number" name="slab" value="6.35" step="0.05" min="2" max="20"></div>
+      <div class="row"><label>emboss depth, mm</label><input type="number" name="relief_depth" value="1.2" step="0.1" min="0.3" max="4"></div>
+      <div class="row"><label>hanging hole, mm<span>wet diameter, 0 = none</span></label><input type="number" name="hole" value="4" step="0.5" min="0" max="10"></div>
+      <div class="row"><label>border, mm<span>sticker edge; 0 = cut on the line</span></label><input type="number" name="border" value="2.5" step="0.5" min="0" max="10"></div>
+    </fieldset>
+
+    <details>
+      <summary>clay rules + printer fit</summary>
+      <fieldset>
+        <div class="row"><label>min part width, mm<span>thinner gets thickened</span></label><input type="number" name="min_neck" value="6" step="0.5" min="2" max="20"></div>
+        <div class="row"><label>min line width, mm</label><input type="number" name="min_line" value="1" step="0.1" min="0.3" max="5"></div>
+        <div class="row"><label>plunger clearance, mm<span>per side</span></label><input type="number" name="clearance" value="0.4" step="0.05" min="0.1" max="1.5"></div>
+        <div class="row"><label>split gap, %<span>of image width</span></label><input type="number" name="gap" value="1.5" step="0.1" min="0.1" max="20"></div>
+        <div class="row"><label>ink threshold<span>0-255, darker = ink</span></label><input type="number" name="threshold" value="128" step="1" min="1" max="254"></div>
+        <label class="check"><input type="checkbox" name="no_autofix"> warn only, don't auto-fix</label>
+      </fieldset>
+    </details>
+
+    <button class="primary" id="go" disabled>forge it</button>
+    <div id="status"></div>
+    <div class="bar" id="bar" hidden><div></div></div>
+  </form>
+
+  <section>
+    <div id="toolbar" hidden>
+      <span class="count" id="count"></span>
+      <a class="ghost" id="contact" target="_blank" hidden>contact sheet</a>
+      <button class="ghost" id="zip" type="button">download everything (.zip)</button>
+    </div>
+    <div id="grid"><div class="empty"><b>nothing forged yet.</b><br>each drawing becomes a cutter, a plunger that embosses the lines and punches the hanging hole, and a preview of the fired piece.</div></div>
+  </section>
+</main>
+
+<div id="modal">
+  <div class="box">
+    <div class="top">
+      <b id="mTitle"></b>
+      <span class="seg" id="mSeg"></span>
+      <button class="ghost" id="mClose">close</button>
+    </div>
+    <div class="stage" id="mStage"><span class="hint" id="mHint"></span></div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
