@@ -2,6 +2,8 @@
   "name": "ornament-forge",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // keeps Worker logs in the dashboard, so a failed request can be looked up afterwards
+  "observability": { "enabled": true },
   // the page is served from the edge, so opening it doesn't wait on (or wake) the container
   "assets": { "directory": "../static" },
   "containers": [
