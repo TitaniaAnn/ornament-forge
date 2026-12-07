@@ -49,7 +49,7 @@
   #toolbar .count { font-weight: 600; margin-right: auto; }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
   .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-  .card img.pv { width: 100%; display: block; background: #efe9e0; cursor: zoom-in; }
+  .card img.pv { width: 100%; height: auto; display: block; background: #efe9e0; cursor: zoom-in; }
   .card .body { padding: 12px 14px 14px; }
   .card h3 { margin: 0 0 4px; font-size: 16px; }
   .meta { font-size: 13px; color: var(--muted); line-height: 1.5; }
@@ -161,6 +161,9 @@ const $ = (s) => document.querySelector(s);
 const form = $("#form"), fileIn = $("#file"), drop = $("#drop"), go = $("#go");
 let file = null;
 
+// this page can come from a CDN edge while the server behind /api is asleep: wake it now, not on upload
+fetch("/api/health").catch(() => {});
+
 // ---------- upload
 drop.onclick = () => fileIn.click();
 fileIn.onchange = () => pick(fileIn.files[0]);
@@ -240,7 +243,7 @@ function show(j) {
                   r.warnings.map(w => `<li class="warn">${esc(w)}</li>`).join("");
     c.className = "card";
     c.innerHTML = `
-      <img class="pv" src="${r.files["preview.png"]}" alt="preview of ${esc(r.name)}">
+      <img class="pv" loading="lazy" decoding="async" width="1700" height="750" src="${r.files["preview.png"]}" alt="preview of ${esc(r.name)}">
       <div class="body">
         <h3>${esc(r.name)}${r.warnings.length ? '<span class="tag">check</span>' : ""}</h3>
         <div class="meta">
