@@ -85,8 +85,8 @@
 <main>
   <form class="panel" id="form">
     <div id="drop">
-      <div id="dropMsg"><b>drop a PNG here</b><br><small>or click to choose. black lines on white, ~1000 px across.</small></div>
-      <input type="file" id="file" accept="image/png,image/jpeg" hidden>
+      <div id="dropMsg"><b>drop a drawing here</b><br><small>or click to choose. PNG or JPEG, black lines on white, ~1000 px across.</small></div>
+      <input type="file" id="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
     </div>
 
     <label class="check"><input type="checkbox" name="split" id="split"> sheet of several drawings (split them up)</label>
@@ -175,7 +175,7 @@ document.addEventListener("paste", ev => {
   if (f) pick(f);
 });
 function pick(f) {
-  if (!f || !/image\/(png|jpeg)/.test(f.type)) { status("that's not a PNG or JPEG.", "err"); return; }
+  if (!f || !(/image\/(png|jpe?g)/.test(f.type) || /\.(png|jpe?g)$/i.test(f.name))) { status("that's not a PNG or JPEG.", "err"); return; }
   file = f;
   $("#dropMsg").innerHTML = `<img src="${URL.createObjectURL(f)}" alt=""><small>${esc(f.name)} · click to change</small>`;
   go.disabled = false; status("");

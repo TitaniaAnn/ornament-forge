@@ -1,5 +1,5 @@
 """
-ornament forge web: upload line-art PNG -> clay ornament cutter + plunger STLs.
+ornament forge web: upload line-art PNG or JPEG -> clay ornament cutter + plunger STLs.
 
     pip install -r requirements.txt
     uvicorn app:app --reload          # http://localhost:8000
