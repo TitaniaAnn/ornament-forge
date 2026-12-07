@@ -1,6 +1,6 @@
 # ornament forge
 
-Line-art PNG in, clay ornament cutter + embossing plunger STLs out.
+Line-art PNG or JPEG in, clay ornament cutter + embossing plunger STLs out.
 
 Drop in a drawing (or a sheet of drawings with "split" on), set your clay's shrinkage and the finished size, and get per drawing:
 
