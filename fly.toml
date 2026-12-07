@@ -1,0 +1,22 @@
+# fly launch --no-deploy will fill in `app`; then: fly volumes create forge_data --size 1 --region ord
+app = "ornament-forge"
+primary_region = "ord"
+
+[env]
+  FORGE_DATA = "/data"
+  FORGE_WORKERS = "2"
+
+[mounts]
+  source = "forge_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = "2gb"
+  cpus = 2

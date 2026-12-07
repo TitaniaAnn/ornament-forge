@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ornament forge</title>
+<style>
+  :root {
+    --bg: #f4efe7; --paper: #fbf8f3; --ink: #2b2420; --muted: #7a6d63;
+    --clay: #c98a5b; --clay-d: #a86a3e; --line: #e2d8cb; --ok: #4f7a52; --warn: #b5642a; --err: #a33b2b;
+    --r: 10px;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); }
+  header { padding: 28px 32px 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; font-weight: 700; }
+  header p { margin: 0; color: var(--muted); }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 24px; padding: 16px 32px 48px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+  #drop { border: 2px dashed var(--line); border-radius: var(--r); padding: 22px 14px; text-align: center; cursor: pointer;
+          transition: border-color .15s, background .15s; }
+  #drop.over { border-color: var(--clay); background: #f7ece2; }
+  #drop img { max-width: 100%; max-height: 180px; display: block; margin: 0 auto 8px; }
+  #drop small { color: var(--muted); }
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; }
+  legend { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 92px; align-items: center; gap: 8px; margin: 6px 0; }
+  .row label { font-size: 14px; }
+  .row label span { color: var(--muted); font-size: 12px; display: block; }
+  input[type=number], select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+          background: white; font: inherit; font-size: 14px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 8px 0; }
+  details summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 14px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+  .primary { background: var(--clay); color: white; width: 100%; font-weight: 600; margin-top: 18px; font-size: 15px; }
+  .primary:hover { background: var(--clay-d); }
+  .primary:disabled { background: #cdb8a6; cursor: default; }
+  .ghost { background: transparent; border: 1px solid var(--line); color: var(--ink); padding: 6px 10px; font-size: 13px; }
+  .ghost:hover { border-color: var(--clay); }
+  a.ghost { text-decoration: none; display: inline-block; border-radius: 8px; }
+  #status { margin-top: 12px; font-size: 14px; min-height: 20px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .bar div { height: 100%; width: 0; background: var(--clay); transition: width .3s; }
+  .empty { color: var(--muted); text-align: center; padding: 80px 20px; }
+  .empty b { color: var(--ink); }
+  #toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  #toolbar .count { font-weight: 600; margin-right: auto; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .card img.pv { width: 100%; display: block; background: #efe9e0; cursor: zoom-in; }
+  .card .body { padding: 12px 14px 14px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .meta { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  ul.notes { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+  ul.notes li.fix { color: var(--ok); }
+  ul.notes li.warn { color: var(--warn); }
+  .card .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .card.failed { border-color: var(--err); }
+  .card.failed .body { color: var(--err); }
+  #modal { position: fixed; inset: 0; background: rgba(30,24,20,.72); display: none; align-items: center; justify-content: center; z-index: 10; }
+  #modal.open { display: flex; }
+  #modal .box { background: var(--paper); border-radius: var(--r); width: min(1100px, 94vw); height: min(760px, 88vh);
+                display: flex; flex-direction: column; overflow: hidden; }
+  #modal .top { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  #modal .top b { margin-right: auto; }
+  #modal .stage { flex: 1; position: relative; }
+  #modal .stage canvas { display: block; }
+  #modal .stage img { max-width: 100%; max-height: 100%; display: block; margin: auto; }
+  #modal .hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); }
+  .tag { font-size: 11px; background: #efe3d6; color: var(--clay-d); border-radius: 4px; padding: 1px 6px; margin-left: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border-radius: 0; padding: 6px 10px; font-size: 13px; background: white; }
+  .seg button.on { background: var(--clay); color: white; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ornament forge</h1>
+  <p>line art in, clay cutter + embossing plunger out.</p>
+</header>
+
+<main>
+  <form class="panel" id="form">
+    <div id="drop">
+      <div id="dropMsg"><b>drop a PNG here</b><br><small>or click to choose. black lines on white, ~1000 px across.</small></div>
+      <input type="file" id="file" accept="image/png,image/jpeg" hidden>
+    </div>
+
+    <label class="check"><input type="checkbox" name="split" id="split"> sheet of several drawings (split them up)</label>
+
+    <fieldset>
+      <legend>clay</legend>
+      <div class="row"><label>shrinkage %<span>wet to final fire</span></label><input type="number" name="shrink_pct" value="12" step="0.1" min="0" max="30" required></div>
+      <div class="row"><label>finished size, mm<span>on the axis below</span></label><input type="number" name="size" value="70" step="1" min="20" max="200"></div>
+      <div class="row"><label>size applies to</label>
+        <select name="fit"><option value="max">longest side</option><option value="width">width</option><option value="height">height</option></select></div>
+      <div class="row"><label>slab thickness, mm<span>wet; 1/4" = 6.35</span></label><input type="number" name="slab" value="6.35" step="0.05" min="2" max="20"></div>
+      <div class="row"><label>emboss depth, mm</label><input type="number" name="relief_depth" value="1.2" step="0.1" min="0.3" max="4"></div>
+      <div class="row"><label>hanging hole, mm<span>wet diameter, 0 = none</span></label><input type="number" name="hole" value="4" step="0.5" min="0" max="10"></div>
+      <div class="row"><label>border, mm<span>sticker edge; 0 = cut on the line</span></label><input type="number" name="border" value="2.5" step="0.5" min="0" max="10"></div>
+    </fieldset>
+
+    <details>
+      <summary>clay rules + printer fit</summary>
+      <fieldset>
+        <div class="row"><label>min part width, mm<span>thinner gets thickened</span></label><input type="number" name="min_neck" value="6" step="0.5" min="2" max="20"></div>
+        <div class="row"><label>min line width, mm</label><input type="number" name="min_line" value="1" step="0.1" min="0.3" max="5"></div>
+        <div class="row"><label>plunger clearance, mm<span>per side</span></label><input type="number" name="clearance" value="0.4" step="0.05" min="0.1" max="1.5"></div>
+        <div class="row"><label>split gap, %<span>of image width</span></label><input type="number" name="gap" value="1.5" step="0.1" min="0.1" max="20"></div>
+        <div class="row"><label>ink threshold<span>0-255, darker = ink</span></label><input type="number" name="threshold" value="128" step="1" min="1" max="254"></div>
+        <label class="check"><input type="checkbox" name="no_autofix"> warn only, don't auto-fix</label>
+      </fieldset>
+    </details>
+
+    <button class="primary" id="go" disabled>forge it</button>
+    <div id="status"></div>
+    <div class="bar" id="bar" hidden><div></div></div>
+  </form>
+
+  <section>
+    <div id="toolbar" hidden>
+      <span class="count" id="count"></span>
+      <a class="ghost" id="contact" target="_blank" hidden>contact sheet</a>
+      <a class="ghost" id="zip">download everything (.zip)</a>
+    </div>
+    <div id="grid"><div class="empty"><b>nothing forged yet.</b><br>each drawing becomes a cutter, a plunger that embosses the lines and punches the hanging hole, and a preview of the fired piece.</div></div>
+  </section>
+</main>
+
+<div id="modal">
+  <div class="box">
+    <div class="top">
+      <b id="mTitle"></b>
+      <span class="seg" id="mSeg"></span>
+      <button class="ghost" id="mClose">close</button>
+    </div>
+    <div class="stage" id="mStage"><span class="hint" id="mHint"></span></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+// three.js loads only when the 3D viewer opens, so the rest of the page works offline / if the CDN is down
+let THREE, STLLoader, OrbitControls;
+async function loadThree() {
+  if (THREE) return;
+  THREE = await import("three");
+  ({ STLLoader } = await import("three/addons/loaders/STLLoader.js"));
+  ({ OrbitControls } = await import("three/addons/controls/OrbitControls.js"));
+}
+
+const $ = (s) => document.querySelector(s);
+const form = $("#form"), fileIn = $("#file"), drop = $("#drop"), go = $("#go");
+let file = null;
+
+// ---------- upload
+drop.onclick = () => fileIn.click();
+fileIn.onchange = () => pick(fileIn.files[0]);
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => pick(ev.dataTransfer.files[0]));
+document.addEventListener("paste", ev => {
+  const f = [...(ev.clipboardData?.files || [])].find(f => f.type.startsWith("image/"));
+  if (f) pick(f);
+});
+function pick(f) {
+  if (!f || !/image\/(png|jpeg)/.test(f.type)) { status("that's not a PNG or JPEG.", "err"); return; }
+  file = f;
+  $("#dropMsg").innerHTML = `<img src="${URL.createObjectURL(f)}" alt=""><small>${esc(f.name)} · click to change</small>`;
+  go.disabled = false; status("");
+}
+
+// ---------- submit + poll
+form.onsubmit = async (ev) => {
+  ev.preventDefault();
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("file", file);
+  const v = Object.fromEntries(new FormData(form));
+  fd.append("shrink", (parseFloat(v.shrink_pct) / 100).toString());
+  for (const k of ["size", "fit", "slab", "relief_depth", "hole", "border", "min_neck", "min_line", "clearance", "gap", "threshold"])
+    fd.append(k, v[k]);
+  fd.append("split", $("#split").checked);
+  fd.append("no_autofix", form.no_autofix.checked);
+
+  go.disabled = true; bar(0); $("#bar").hidden = false;
+  status("uploading…");
+  try {
+    const r = await fetch("/api/process", { method: "POST", body: fd });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const { id } = await r.json();
+    poll(id);
+  } catch (e) { fail(e.message); }
+};
+
+async function poll(id) {
+  try {
+    const r = await fetch(`/api/jobs/${id}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail);
+    if (j.status === "running") {
+      if (j.total) {
+        bar(j.done / j.total);
+        status(j.current ? `forging ${esc(j.current)} (${j.done + 1} of ${j.total})…` : "finishing…");
+      } else status("finding drawings…");
+      return setTimeout(() => poll(id), 700);
+    }
+    if (j.status === "error") throw new Error(j.error);
+    bar(1); show(j); go.disabled = false;
+    const n = j.results.filter(r => !r.error).length;
+    status(`${n} ornament${n === 1 ? "" : "s"} ready.`, "ok");
+  } catch (e) { fail(e.message); }
+}
+
+// ---------- results
+function show(j) {
+  $("#toolbar").hidden = false;
+  const ok = j.results.filter(r => !r.error);
+  $("#count").textContent = `${ok.length} ornament${ok.length === 1 ? "" : "s"}`;
+  $("#zip").href = j.zip;
+  $("#contact").hidden = !j.contact; if (j.contact) $("#contact").href = j.contact;
+  const grid = $("#grid"); grid.innerHTML = "";
+  for (const r of j.results) {
+    const c = document.createElement("div");
+    if (r.error) {
+      c.className = "card failed";
+      c.innerHTML = `<div class="body"><h3>${esc(r.name)}</h3>failed: ${esc(r.error)}</div>`;
+      grid.append(c); continue;
+    }
+    const inch = (mm) => (mm / 25.4).toFixed(1);
+    const notes = r.fixes.map(f => `<li class="fix">${esc(f)}</li>`).join("") +
+                  r.warnings.map(w => `<li class="warn">${esc(w)}</li>`).join("");
+    c.className = "card";
+    c.innerHTML = `
+      <img class="pv" src="${r.files["preview.png"]}" alt="preview of ${esc(r.name)}">
+      <div class="body">
+        <h3>${esc(r.name)}${r.warnings.length ? '<span class="tag">check</span>' : ""}</h3>
+        <div class="meta">
+          fired <b>${r.fired_mm[0]} × ${r.fired_mm[1]} mm</b> (${inch(r.fired_mm[0])} × ${inch(r.fired_mm[1])} in)
+          · wet ${r.green_mm[0]} × ${r.green_mm[1]} mm<br>
+          cutter ${r.cutter_mm.join(" × ")} mm · plunger ${r.plunger_mm[2]} mm tall
+        </div>
+        ${notes ? `<ul class="notes">${notes}</ul>` : ""}
+        <div class="btns">
+          <button class="ghost" data-act="3d">view 3D</button>
+          <a class="ghost" href="${r.files["cutter.stl"]}">cutter.stl</a>
+          <a class="ghost" href="${r.files["plunger.stl"]}">plunger.stl</a>
+          <a class="ghost" href="${r.files["outline.svg"]}" download>outline.svg</a>
+          <a class="ghost" href="${r.files["relief.svg"]}" download>relief.svg</a>
+        </div>
+      </div>`;
+    c.querySelector("[data-act=\"3d\"]").onclick = () => open3d(r, "cutter");
+    c.querySelector("img.pv").onclick = () => openImg(r);
+    grid.append(c);
+  }
+}
+
+// ---------- modal: image + 3D viewer
+const modal = $("#modal"), stage = $("#mStage");
+let renderer, raf, ro;
+$("#mClose").onclick = closeModal;
+modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+function closeModal() {
+  modal.classList.remove("open");
+  cancelAnimationFrame(raf); ro?.disconnect();
+  renderer?.dispose(); renderer = null;
+  stage.querySelectorAll("canvas,img").forEach(n => n.remove());
+}
+function seg(r, active) {
+  const s = $("#mSeg"); s.innerHTML = "";
+  for (const [k, label] of [["preview", "preview"], ["cutter", "cutter"], ["plunger", "plunger"], ["both", "together"]]) {
+    const b = document.createElement("button");
+    b.textContent = label; b.type = "button";
+    if (k === active) b.className = "on";
+    b.onclick = () => k === "preview" ? openImg(r) : open3d(r, k);
+    s.append(b);
+  }
+}
+function openImg(r) {
+  closeModal(); modal.classList.add("open");
+  $("#mTitle").textContent = r.name; seg(r, "preview"); $("#mHint").textContent = "";
+  const img = new Image(); img.src = r.files["preview.png"]; stage.append(img);
+}
+
+async function open3d(r, which) {
+  closeModal(); modal.classList.add("open");
+  $("#mTitle").textContent = r.name; seg(r, which);
+  $("#mHint").textContent = "drag to orbit · scroll to zoom · parts shown as printed (flip both to use)";
+  try { await loadThree(); }
+  catch (e) {
+    $("#mHint").textContent = "the 3D viewer couldn't load (it needs cdn.jsdelivr.net). the STL downloads still work.";
+    return;
+  }
+  if (!modal.classList.contains("open")) return;
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(devicePixelRatio);
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4efe7);
+  const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 5000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9a48f, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(80, -120, 200); scene.add(sun);
+
+  const loader = new STLLoader();
+  const load = (url) => new Promise((ok, no) => loader.load(url, ok, undefined, no));
+  const group = new THREE.Group();
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, metalness: 0 });
+  if (which === "cutter" || which === "both")
+    group.add(new THREE.Mesh(await load(r.files["cutter.stl"]), mat(0x8fa9bf)));
+  if (which === "plunger" || which === "both") {
+    const m = new THREE.Mesh(await load(r.files["plunger.stl"]), mat(0xe0b48a));
+    if (which === "both") {   // place the plunger beside the cutter
+      const w = r.cutter_mm[0] + 12; m.position.x = w;
+    }
+    group.add(m);
+  }
+  if (!renderer) return;  // closed while loading
+  scene.add(group);
+  const box = new THREE.Box3().setFromObject(group), c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  group.position.sub(c);
+  cam.up.set(0, 0, 1);
+  cam.position.set(size * 0.35, -size * 0.95, size * 0.85);
+  const ctl = new OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
+
+  const fit = () => {
+    const { width, height } = stage.getBoundingClientRect();
+    renderer.setSize(width, height); cam.aspect = width / height; cam.updateProjectionMatrix();
+  };
+  ro = new ResizeObserver(fit); ro.observe(stage); fit();
+  const tick = () => { ctl.update(); renderer.render(scene, cam); raf = requestAnimationFrame(tick); };
+  tick();
+}
+
+// ---------- bits
+function status(msg, kind) { const s = $("#status"); s.innerHTML = msg; s.style.color = kind === "err" ? "var(--err)" : kind === "ok" ? "var(--ok)" : ""; }
+function bar(f) { $("#bar div").style.width = `${Math.round(f * 100)}%`; }
+function fail(m) { status(`something broke: ${esc(m)}`, "err"); go.disabled = false; $("#bar").hidden = true; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+</script>
+</body>
+</html>
