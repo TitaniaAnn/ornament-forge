@@ -5,7 +5,12 @@
   // the page is served from the edge, so opening it doesn't wait on (or wake) the container
   "assets": { "directory": "../static" },
   "containers": [
-    { "class_name": "Forge", "image": "../Dockerfile", "instance_type": "standard-1", "max_instances": 1 }
+    {
+      "class_name": "Forge",
+      // the Durable Object picks the image and instance size when it starts the container (src/index.ts)
+      "scheduling_policy": "durable_object",
+      "images": { "forge": { "dockerfile": "../Dockerfile" } }
+    }
   ],
   "durable_objects": { "bindings": [{ "class_name": "Forge", "name": "FORGE" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Forge"] }]

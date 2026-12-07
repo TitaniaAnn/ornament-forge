@@ -1,16 +1,87 @@
-import { Container, getContainer } from "@cloudflare/containers";
+import { DurableObject } from "cloudflare:workers";
 
-export class Forge extends Container {
-  defaultPort = 8000;
-  sleepAfter = "30m"; // container disk resets when it sleeps; finished files go with it
-  envVars = { FORGE_DATA: "/data", FORGE_WORKERS: "1" }; // half a vCPU: one job at a time
+interface Env {
+  FORGE: DurableObjectNamespace<Forge>;
+}
+
+const PORT = 8000;
+// The container's disk resets when it sleeps; finished files go with it.
+const SLEEP_AFTER_MS = 30 * 60 * 1000;
+
+export class Forge extends DurableObject<Env> {
+  private starting: Promise<void> | undefined;
+  private ready = false;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // A restarted Durable Object (after a deploy, say) forgets the timeout of a container that's still up.
+    const container = ctx.container!;
+    if (container.running) {
+      void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(SLEEP_AFTER_MS));
+    }
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const container = this.ctx.container!;
+    if (!this.ready || !container.running) {
+      // Concurrent requests share one start and one readiness check.
+      this.starting ??= this.startAndWaitForPort().finally(() => {
+        this.starting = undefined;
+      });
+      await this.starting;
+    }
+    const url = new URL(request.url);
+    url.protocol = "http:";
+    url.host = "container";
+    const forwarded = new Request(url, request);
+    forwarded.headers.delete("host");
+    try {
+      return await container.getTcpPort(PORT).fetch(forwarded);
+    } catch (error) {
+      this.ready = false; // check again on the next request; the page's poll will retry
+      console.error("container request failed:", error);
+      return Response.json({ detail: "the forge is restarting, try again in a moment" }, { status: 503 });
+    }
+  }
+
+  private async startAndWaitForPort(): Promise<void> {
+    const container = this.ctx.container!;
+    this.ready = false;
+    if (!container.running) {
+      container.start({
+        image: container.images.forge,
+        instance: "standard-1", // 1/2 vCPU, 4 GiB
+        env: { FORGE_DATA: "/data", FORGE_WORKERS: "1" }, // half a vCPU: one job at a time
+        enableInternet: false, // the forge never calls out
+      });
+    }
+    await container.setInactivityTimeout(SLEEP_AFTER_MS);
+
+    const port = container.getTcpPort(PORT);
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      try {
+        const response = await port.fetch("http://container/api/health", { signal: AbortSignal.timeout(1000) });
+        await response.body?.cancel();
+        if (!response.ok) throw new Error(`health check returned ${response.status}`);
+        this.ready = true;
+        return;
+      } catch (error) {
+        lastError = error;
+        await scheduler.wait(200);
+      }
+    }
+    throw new Error(`container did not become ready on port ${PORT}`, { cause: lastError });
+  }
 }
 
 export default {
   // static/ is served by the assets binding before this runs, so only /api/* gets here.
-  // Every request goes to one named instance: job status lives in that process's memory.
-  fetch: (req: Request, env: { FORGE: DurableObjectNamespace<Forge> }) =>
-    new URL(req.url).pathname.startsWith("/api/")
-      ? getContainer(env.FORGE, "main").fetch(req)
-      : new Response("not found", { status: 404 }),
-};
+  // Every request goes to one named Durable Object, so there is exactly one container:
+  // job status lives in that process's memory.
+  fetch(request: Request, env: Env): Response | Promise<Response> {
+    return new URL(request.url).pathname.startsWith("/api/")
+      ? env.FORGE.getByName("main").fetch(request)
+      : new Response("not found", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;

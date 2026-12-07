@@ -2,6 +2,5 @@
   "name": "ornament-forge-cloudflare",
   "private": true,
   "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
-  "dependencies": { "@cloudflare/containers": "*" },
   "devDependencies": { "wrangler": "^4" }
 }
