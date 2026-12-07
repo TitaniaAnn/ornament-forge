@@ -67,8 +67,9 @@ The 3D viewer loads three.js from cdn.jsdelivr.net when you open it. Everything 
 - The page pings `/api/health` as it loads, which starts the container while you're still picking a file. The server answers as soon as it's listening and imports the geometry libraries in the background.
 - Runs on `standard-1` (1/2 vCPU, 4 GiB) with one worker. Expect roughly 10 seconds for a 12-drawing sheet. Memory is no longer the constraint, so a smaller instance type works if you'd trade speed for cost.
 - Container disk resets when it sleeps (30 min idle), so finished files don't persist past that.
+- Uses the `durable_object` scheduling policy (public beta; the old default policy is deprecated). The image is named in `wrangler.jsonc`, and the Durable Object in `cloudflare/src/index.ts` picks the instance size, starts the container, waits for `/api/health` and sets the sleep timeout itself. There is no `@cloudflare/containers` dependency; that package is deprecated and doesn't support this policy.
 
-Check `wrangler.jsonc` against Cloudflare's Containers and static-assets docs before the first deploy; it hasn't been deployed yet.
+The config follows Cloudflare's Containers docs and passes `wrangler deploy --dry-run`, but it hasn't been deployed yet. A scheduling policy can't be changed after the first deploy, so this is the time to pick it.
 
 **Fly.io**: `fly launch --no-deploy`, `fly volumes create forge_data --size 1 --region ord`, `fly deploy`, `fly scale count 1`. Config is in `fly.toml`.
 
