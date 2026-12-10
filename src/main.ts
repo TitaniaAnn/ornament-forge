@@ -1,6 +1,7 @@
 // The page: pick a drawing, set the clay options, hand the pixels to a worker, show what comes back.
 // Nothing is uploaded anywhere; the files exist only as blobs in this tab.
 
+import { spawn } from "./spawn";
 import "./style.css";
 import { DEFAULTS, type Options } from "./engine/forge";
 import { contactSheet, preview, toCanvas } from "./preview";
@@ -114,7 +115,7 @@ form.onsubmit = async (ev) => {
     const job: Job = { ...img, name: base, threshold, split, gapPct, minSize: 0.08, options: a };
     const pending: Promise<void>[] = [];
     let failed = 0;
-    worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    worker = spawn();
     worker.onerror = (e) => fail(e.message || "the forge couldn't start");
     worker.onmessage = (m: MessageEvent<Reply>) => {
       const msg = m.data;
