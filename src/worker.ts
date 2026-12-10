@@ -9,6 +9,9 @@ import { toStl } from "./engine/mesh";
 import { inkFromRgba } from "./engine/raster";
 import type { Job, Reply, Result } from "./protocol";
 
+// Set by the page when it had to start this worker from a blob (see spawn.ts).
+const base = (self as { WORKER_BASE?: string }).WORKER_BASE ?? import.meta.url;
+
 const post = (m: Reply, transfer: Transferable[] = []): void => (self as unknown as Worker).postMessage(m, transfer);
 
 function pack(index: number, name: string, ink: Parameters<typeof forge>[0], a: Options): { result: Result; transfer: Transferable[] } {
@@ -31,7 +34,7 @@ function pack(index: number, name: string, ink: Parameters<typeof forge>[0], a: 
 self.onmessage = async (ev: MessageEvent<Job>) => {
   const job = ev.data;
   try {
-    const wasm = await Module({ locateFile: () => wasmUrl });
+    const wasm = await Module({ locateFile: () => new URL(wasmUrl, base).href });
     wasm.setup();
     useManifold(wasm);
 
