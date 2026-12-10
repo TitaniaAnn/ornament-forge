@@ -68,19 +68,28 @@ function drawParts(ctx: CanvasRenderingContext2D, parts: Swatch[], x0: number, x
 const png = (c: HTMLCanvasElement): Promise<Blob> =>
   new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("couldn't encode the preview"))), "image/png"));
 
-export function preview(r: Done, renders: HTMLCanvasElement[], a: Options): Promise<Blob> {
-  const W = 1700, H = 750, top = 78, bot = 672, pad = 20;
+/** `shot` is a 3D picture of the printed parts; without one the page has three panels instead of four. */
+export function preview(r: Done, renders: HTMLCanvasElement[], a: Options, shot: HTMLCanvasElement | null): Promise<Blob> {
+  const W = 1700, H = 750, top = 78, bot = 672, pad = 20, size = shot ? 15 : 17;
   const [c, ctx] = blank(W, H);
-  const xs = [0, 1, 2, 3.15].map((t) => pad + ((W - 2 * pad) * t) / 3.15);
-  const mid = [0, 1, 2].map((i) => (xs[i] + xs[i + 1]) / 2);
+  const weights = shot ? [1, 1, 1.1, 1.5] : [1, 1, 1.15], total = weights.reduce((x, y) => x + y, 0);
+  const xs = [pad];
+  for (const w of weights) xs.push(xs[xs.length - 1] + ((W - 2 * pad) * w) / total);
+  const mid = weights.map((_, i) => (xs[i] + xs[i + 1]) / 2);
   const [fw, fh] = r.firedMm;
   ["bisque", "underglaze wash + clear"].forEach((title, i) => {
     paste(ctx, renders[i], xs[i + 1] - xs[i] - pad, bot - top, mid[i], (top + bot) / 2);
-    label(ctx, mid[i], 16, `fired, ${title}\n${fw.toFixed(0)} x ${fh.toFixed(0)} mm (${(fw / 25.4).toFixed(1)} x ${(fh / 25.4).toFixed(1)} in)`, 17, "#000");
+    label(ctx, mid[i], 16, `fired, ${title}\n${fw.toFixed(0)} x ${fh.toFixed(0)} mm (${(fw / 25.4).toFixed(1)} x ${(fh / 25.4).toFixed(1)} in)`, size, "#000");
   });
   drawParts(ctx, r.parts, xs[2] + pad / 2, xs[3] - pad / 2, top, bot);
-  const ce = r.cutterMm;
-  label(ctx, mid[2], 16, `green parts, seen from above in use\ncutter ${ce[0].toFixed(0)} x ${ce[1].toFixed(0)} x ${ce[2].toFixed(0)} mm, plunger ${r.plungerMm[2].toFixed(1)} mm tall`, 17, "#000");
+  const ce = r.cutterMm, sizes = `cutter ${ce[0].toFixed(0)} x ${ce[1].toFixed(0)} x ${ce[2].toFixed(0)} mm, plunger ${r.plungerMm[2].toFixed(1)} mm tall`;
+  if (shot) {
+    label(ctx, mid[2], 16, "green parts\nseen from above in use", size, "#000");
+    paste(ctx, shot, xs[4] - xs[3] - pad, bot - top, mid[3], (top + bot) / 2);
+    label(ctx, mid[3], 16, `the printed cutter and plunger\n${sizes}`, size, "#000");
+  } else {
+    label(ctx, mid[2], 16, `green parts, seen from above in use\n${sizes}`, size, "#000");
+  }
   let note = `${r.name}  |  shrink ${Math.round(a.shrink * 100)}%  |  slab ${a.slab} mm  |  emboss ${a.reliefDepth} mm`;
   if (r.fixes.length) note += "\n" + wrap("auto-fixes: " + r.fixes.join("; "), 190).join("\n");
   label(ctx, W / 2, bot + 16, note, 14, "#444");
