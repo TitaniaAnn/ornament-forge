@@ -4,23 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ornament forge</title>
-<meta name="description" content="Turn line art into a clay ornament cutter and embossing plunger, sized for your clay's shrinkage. Runs in your browser; the drawing never leaves your computer.">
+<meta name="description" content="Turn line art, or words in a shape, into a clay ornament cutter and embossing plunger, sized for your clay's shrinkage. Runs in your browser; the drawing never leaves your computer.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
 <header>
   <h1>ornament forge</h1>
-  <p>line art in, clay cutter + embossing plunger out. runs in your browser; the drawing never leaves your computer.</p>
+  <p>line art or words in, clay cutter + embossing plunger out. runs in your browser; the drawing never leaves your computer.</p>
 </header>
 
 <main>
   <form class="panel" id="form">
+    <div class="seg" id="mode">
+      <button type="button" data-mode="drawing" class="on">a drawing</button>
+      <button type="button" data-mode="text">words in a shape</button>
+    </div>
+
     <div id="drop">
       <div id="dropMsg"><b>drop a drawing here</b><br><small>or click to choose. PNG or JPEG, black lines on white, ~1000 px across.</small></div>
       <input type="file" id="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
     </div>
 
-    <label class="check"><input type="checkbox" name="split" id="split"> sheet of several drawings (split them up)</label>
+    <div id="textPane" hidden>
+      <div id="textPv"></div>
+      <textarea id="words" rows="3" maxlength="160" placeholder="type the words here. each line you type is a line on the ornament." aria-label="the words"></textarea>
+      <small><a href="#" id="loadTxt">or load them from a .txt file</a></small>
+      <input type="file" id="txtFile" accept=".txt,text/plain" hidden>
+      <div class="row wide"><label for="shape">shape</label>
+        <select id="shape"><option>circle</option><option>oval</option><option>square</option><option>hexagon</option><option>heart</option><option>star</option><option>tree</option></select></div>
+      <div class="row wide"><label for="font">lettering<span>from the fonts on this device</span></label>
+        <select id="font"><option>bold</option><option>rounded</option><option>serif</option><option>script</option><option>typewriter</option></select></div>
+    </div>
+
+    <label class="check" id="splitRow"><input type="checkbox" name="split" id="split"> sheet of several drawings (split them up)</label>
 
     <fieldset>
       <legend>clay</legend>
