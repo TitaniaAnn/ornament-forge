@@ -6,6 +6,7 @@ import "./style.css";
 import { DEFAULTS, type Options } from "./engine/forge";
 import { contactSheet, preview, toCanvas } from "./preview";
 import type { Job, Reply, Result } from "./protocol";
+import { type Font, type Shape, textArt } from "./textart";
 import { type Viewer, snapshot, view } from "./viewer";
 import { type Entry, zip } from "./zip";
 
@@ -20,6 +21,7 @@ const grid = $("#grid"), modal = $("#modal"), stage = $("#mStage");
 /** Longest side handed to the forge. Bigger scans gain nothing and cost time. */
 const MAX_SIDE = 2400;
 
+let mode: "drawing" | "text" = "drawing";
 let file: File | null = null;
 let thumb = "";
 let worker: Worker | null = null;
@@ -38,10 +40,10 @@ function status(msg: string, kind?: "err" | "ok"): void {
 const bar = (f: number): void => { $("#bar div").style.width = `${Math.round(f * 100)}%`; };
 function fail(m: string): void {
   status(`something broke: ${esc(m)}`, "err");
-  go.disabled = !file;
   $("#bar").hidden = true;
   worker?.terminate();
   worker = null;
+  ready();
 }
 const url = (b: Blob): string => { const u = URL.createObjectURL(b); urls.push(u); return u; };
 
@@ -65,6 +67,44 @@ function pick(f: File | undefined): void {
   go.disabled = false;
   status("");
 }
+
+// ---------- or words in a shape
+const words = $<HTMLTextAreaElement>("#words"), shapeIn = $<HTMLSelectElement>("#shape"), fontIn = $<HTMLSelectElement>("#font");
+const txtFile = $<HTMLInputElement>("#txtFile");
+const hasWords = (): boolean => words.value.trim() !== "";
+function ready(): void { go.disabled = !!worker || (mode === "text" ? !hasWords() : !file); }
+
+const art = (): ReturnType<typeof textArt> =>
+  textArt(words.value, shapeIn.value as Shape, fontIn.value as Font, parseFloat(form.hole.value) > 0);
+function drawWords(): void {
+  const a = art();
+  $("#textPv").replaceChildren(a.canvas);
+  ready();
+  if (!worker) status(a.fits ? "" : "too many words for this shape; the letters would fire too small to read.", a.fits ? undefined : "err");
+}
+for (const el of [words, shapeIn, fontIn, form.hole as HTMLInputElement]) el.addEventListener("input", () => { if (mode === "text") drawWords(); });
+$("#loadTxt").onclick = (ev) => { ev.preventDefault(); txtFile.click(); };
+txtFile.onchange = async () => {
+  const f = txtFile.files?.[0];
+  if (!f) return;
+  words.value = (await f.text()).replace(/\r/g, "").trim().slice(0, words.maxLength);
+  txtFile.value = "";
+  drawWords();
+};
+
+for (const b of document.querySelectorAll<HTMLButtonElement>("#mode button")) {
+  b.onclick = () => {
+    mode = b.dataset.mode as typeof mode;
+    for (const o of document.querySelectorAll("#mode button")) o.classList.toggle("on", o === b);
+    drop.hidden = mode === "text";
+    $("#splitRow").hidden = mode === "text";
+    $("#textPane").hidden = mode !== "text";
+    status("");
+    if (mode === "text") drawWords(); else ready();
+  };
+}
+
+const slug = (s: string, or: string): string => s.replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || or;
 
 /** The picture's pixels, turned the way the camera meant and no bigger than MAX_SIDE. */
 async function pixels(f: File): Promise<{ rgba: ArrayBuffer; width: number; height: number }> {
@@ -101,17 +141,27 @@ function options(): { a: Options; threshold: number; gapPct: number } {
 // ---------- forging
 form.onsubmit = async (ev) => {
   ev.preventDefault();
-  if (!file || worker) return;
+  if (worker || (mode === "text" ? !hasWords() : !file)) return;
+  const text = mode === "text";
   go.disabled = true;
   bar(0);
   $("#bar").hidden = false;
-  status("reading the drawing…");
+  status(text ? "drawing the words…" : "reading the drawing…");
   try {
     const { a, threshold, gapPct } = options();
-    const img = await pixels(file);
-    base = file.name.replace(/\.[^.]*$/, "").replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "") || "ornament";
+    let img: Awaited<ReturnType<typeof pixels>>;
+    if (text) {
+      const drawn = art();
+      if (!drawn.fits) throw new Error("too many words for this shape. use fewer, break them over more lines, or pick a roomier shape");
+      const c = drawn.canvas;
+      img = { rgba: c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.buffer as ArrayBuffer, width: c.width, height: c.height };
+      base = slug(words.value, "words");
+    } else {
+      img = await pixels(file!);
+      base = slug(file!.name.replace(/\.[^.]*$/, ""), "ornament");
+    }
     reset();
-    const split = $<HTMLInputElement>("#split").checked;
+    const split = !text && $<HTMLInputElement>("#split").checked;
     const job: Job = { ...img, name: base, threshold, split, gapPct, minSize: 0.08, options: a };
     const pending: Promise<void>[] = [];
     let failed = 0;
@@ -131,7 +181,7 @@ form.onsubmit = async (ev) => {
         worker = null;
         void Promise.all(pending).then(async () => {
           bar(1);
-          go.disabled = false;
+          ready();
           made.sort((p, q) => p.r.index - q.r.index);
           if (split && made.length > 1) {
             sheet = await contactSheet(made.map((m2) => ({

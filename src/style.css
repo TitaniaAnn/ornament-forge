@@ -67,3 +67,12 @@ ul.notes li.warn { color: var(--warn); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { border-radius: 0; padding: 6px 10px; font-size: 13px; background: white; }
 .seg button.on { background: var(--clay); color: white; }
+#mode { display: flex; margin-bottom: 12px; }
+#mode button { flex: 1; }
+#textPv { border: 2px dashed var(--line); border-radius: var(--r); padding: 10px; text-align: center; }
+#textPv canvas { width: 100%; max-width: 220px; height: auto; display: block; margin: 0 auto; }
+#words { width: 100%; margin-top: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: white;
+         font: inherit; font-size: 15px; resize: vertical; }
+#textPane small a { color: var(--muted); }
+.row.wide { grid-template-columns: 1fr 150px; }
+[hidden] { display: none !important; }

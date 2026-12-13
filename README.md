@@ -2,7 +2,7 @@
 
 Line-art PNG or JPEG in, clay ornament cutter + embossing plunger STLs out. It runs entirely in the browser: the drawing is never uploaded, and there's no server to keep alive.
 
-Drop in a drawing (or a sheet of drawings with "split" on), set your clay's shrinkage and the finished size, and get per drawing:
+Drop in a drawing (or a sheet of drawings with "split" on), or switch to "words in a shape", type a few words and pick a circle, oval, square, hexagon, heart, star or tree. Then set your clay's shrinkage and the finished size, and get per drawing:
 
 - `cutter.stl`: tapered cutting wall with a press flange. Print flange-down.
 - `plunger.stl`: embosses the lines and punches the hanging hole in one press. The cap rests on the cutter flange, so every press hits the same depth. Print cap-down.

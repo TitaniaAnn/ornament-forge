@@ -100,7 +100,10 @@ function autoHole(outline: Geom, holeD: number, tubeWall: number, margin: number
     if (G.area([ring]) <= 0) continue;                             // shells only
     for (const p of ring) if (!best || p[1] > best[1]) best = p;
   }
-  return best && [best[0], best[1] - 0.3];
+  if (!best) return null;
+  // a flat top has no single highest point; take the middle of it when the tube fits there
+  const cx = (minx + maxx) / 2, y = best[1] - 0.3;
+  return [G.contains(need, cx, y) ? cx : best[0], y];
 }
 
 function buildParts(outlineF: Geom, reliefF: Geom, holeF: [number, number] | null, a: Options): { cutter: Part; plunger: Part; green: Geom } {
