@@ -28,7 +28,7 @@ Try it with `examples/sample_sheet.png` (12 drawings, split on). That sheet take
 - silhouette parts narrower than 6 mm (legs, tails) get thickened; corners are left alone
 - lines under 1 mm get thickened to 1.5 mm; specks get dropped
 - sharp tips rounded, pinholes in the outline filled, stray separate pieces dropped
-- hanging hole at the highest point in the middle 60% of the width that fits the punch tube
+- hanging hole (switch it off for magnets) at the highest point in the middle 60% of the width that fits the punch tube
 
 "warn only" turns all of that off and reports problems instead.
 
