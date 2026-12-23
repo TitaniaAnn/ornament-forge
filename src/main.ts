@@ -70,19 +70,23 @@ function pick(f: File | undefined): void {
 
 // ---------- or words in a shape
 const words = $<HTMLTextAreaElement>("#words"), shapeIn = $<HTMLSelectElement>("#shape"), fontIn = $<HTMLSelectElement>("#font");
-const txtFile = $<HTMLInputElement>("#txtFile");
+const txtFile = $<HTMLInputElement>("#txtFile"), holeOn = $<HTMLInputElement>("#holeOn");
 const hasWords = (): boolean => words.value.trim() !== "";
 function ready(): void { go.disabled = !!worker || (mode === "text" ? !hasWords() : !file); }
 
 const art = (): ReturnType<typeof textArt> =>
-  textArt(words.value, shapeIn.value as Shape, fontIn.value as Font, parseFloat(form.hole.value) > 0);
+  textArt(words.value, shapeIn.value as Shape, fontIn.value as Font, holeOn.checked);
 function drawWords(): void {
   const a = art();
   $("#textPv").replaceChildren(a.canvas);
   ready();
   if (!worker) status(a.fits ? "" : "too many words for this shape; the letters would fire too small to read.", a.fits ? undefined : "err");
 }
-for (const el of [words, shapeIn, fontIn, form.hole as HTMLInputElement]) el.addEventListener("input", () => { if (mode === "text") drawWords(); });
+for (const el of [words, shapeIn, fontIn]) el.addEventListener("input", () => { if (mode === "text") drawWords(); });
+holeOn.onchange = () => {
+  $("#holeRow").hidden = !holeOn.checked;
+  if (mode === "text") drawWords();                                  // the words use the room the hole leaves
+};
 $("#loadTxt").onclick = (ev) => { ev.preventDefault(); txtFile.click(); };
 txtFile.onchange = async () => {
   const f = txtFile.files?.[0];
@@ -132,7 +136,7 @@ function options(): { a: Options; threshold: number; gapPct: number } {
   const a: Options = {
     ...DEFAULTS,
     shrink: num("shrink_pct") / 100, size: num("size"), fit: v.fit as Options["fit"], slab: num("slab"),
-    reliefDepth: num("relief_depth"), hole: num("hole"), border: num("border"), minNeck: num("min_neck"),
+    reliefDepth: num("relief_depth"), hole: holeOn.checked ? num("hole") : 0, border: num("border"), minNeck: num("min_neck"),
     minLine: num("min_line"), clearance: num("clearance"), noAutofix: v.no_autofix !== undefined,
   };
   return { a, threshold: num("threshold"), gapPct: num("gap") };
