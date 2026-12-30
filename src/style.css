@@ -76,3 +76,4 @@ ul.notes li.warn { color: var(--warn); }
 #textPane small a { color: var(--muted); }
 .row.wide { grid-template-columns: 1fr 150px; }
 [hidden] { display: none !important; }
+.check small { color: var(--muted); }

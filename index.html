@@ -46,7 +46,8 @@
         <select name="fit"><option value="max">longest side</option><option value="width">width</option><option value="height">height</option></select></div>
       <div class="row"><label>slab thickness, mm<span>wet; 1/4" = 6.35</span></label><input type="number" name="slab" value="6.35" step="0.05" min="2" max="20"></div>
       <div class="row"><label>emboss depth, mm</label><input type="number" name="relief_depth" value="1.2" step="0.1" min="0.3" max="4"></div>
-      <div class="row"><label>hanging hole, mm<span>wet diameter, 0 = none</span></label><input type="number" name="hole" value="4" step="0.5" min="0" max="10"></div>
+      <label class="check"><input type="checkbox" name="hole_on" id="holeOn" checked> hanging hole <small>(off for magnets)</small></label>
+      <div class="row" id="holeRow"><label>hole size, mm<span>wet diameter</span></label><input type="number" name="hole" value="4" step="0.5" min="1" max="10"></div>
       <div class="row"><label>border, mm<span>sticker edge; 0 = cut on the line</span></label><input type="number" name="border" value="2.5" step="0.5" min="0" max="10"></div>
     </fieldset>
 
@@ -73,7 +74,7 @@
       <a class="ghost" id="contact" target="_blank" hidden>contact sheet</a>
       <button class="ghost" id="zip" type="button">download everything (.zip)</button>
     </div>
-    <div id="grid"><div class="empty"><b>nothing forged yet.</b><br>each drawing becomes a cutter, a plunger that embosses the lines and punches the hanging hole, and a preview of the fired piece.</div></div>
+    <div id="grid"><div class="empty"><b>nothing forged yet.</b><br>each drawing becomes a cutter, a plunger that embosses the lines and punches the hanging hole (if you want one), and a preview of the fired piece.</div></div>
   </section>
 </main>
 
